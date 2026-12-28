@@ -44,9 +44,52 @@ def test_sw_preserva_cache_dos_outros_apps(b):
     p.reload(); p.evaluate("navigator.serviceWorker.ready.then(()=>1)"); p.wait_for_timeout(500)
     assert "cofrinho-v3" in p.evaluate("caches.keys()")
 
+GS = "https://script.google.com/macros/s/ABC-123/exec"
+def planilha(p, done, step=40, chave="segredo"):
+    """Simula o Apps Script (a lógica real é testada em test_script.js)."""
+    calls = []
+    def h(route):
+        q = json.loads(route.request.post_data); calls.append(q)
+        if q["chave"] != chave: r = {"erro": "chave"}
+        elif q["step"] != step: r = {"erro": "meta", "step": step}
+        else:
+            for k, v in q["mudancas"].items(): done.pop(k, None) if v is None else done.__setitem__(k, v)
+            r = {"ok": True, "step": step, "done": done}
+        route.fulfill(json=r, headers={"Access-Control-Allow-Origin": "*"})
+    p.context.route(GS, h); return calls
+def ligar(p, chave="segredo"):
+    p.click("#plan summary"); p.fill("#purl", GS); p.fill("#pkey", chave); p.click("#pform button")
+
+def test_planilha_junta_os_dois_lados(b):
+    p = page(b); done = {"1": "2027-01-03", "5": "sem-data"}; planilha(p, done)
+    p.click('[data-i="0"]'); ligar(p); p.wait_for_selector("#pon:not([hidden])")
+    assert set(done) == {"0", "1", "5"} and txt(p, "#saved") == "R$ 2,70"
+    p.click('[data-i="1"]'); p.wait_for_timeout(1600); assert set(done) == {"0", "5"}
+    del done["5"]; p.click("#psync"); p.wait_for_timeout(300); assert txt(p, "#saved") == "R$ 0,10"
+    p.reload(); p.wait_for_timeout(400); assert p.is_visible("#pon") and txt(p, "#saved") == "R$ 0,10"
+    p.click("#poff"); p.click('[data-i="2"]'); p.wait_for_timeout(1500); assert set(done) == {"0"}
+    assert not p.errors, p.errors
+
+def test_planilha_chave_errada_e_meta_diferente(b):
+    p = page(b); done = {"1": "2027-01-03"}; planilha(p, done)
+    ligar(p, "errada"); p.wait_for_timeout(300); assert "recusou a chave" in txt(p, "#pmsg") and p.is_visible("#pform")
+    p.click('[data-s="10"]'); p.click('[data-i="0"]'); p.fill("#pkey", "segredo"); p.click("#pform button"); p.wait_for_timeout(300)
+    assert "R$ 25.027,80" in txt(p, "#pmsg") and txt(p, "#saved") == "R$ 0,10" and set(done) == {"1"}
+
+def test_planilha_sem_conexao_envia_depois(b):
+    p = page(b); done = {}; planilha(p, done); ligar(p); p.wait_for_selector("#pon:not([hidden])")
+    p.context.unroute(GS); p.context.route(GS, lambda r: r.abort()); p.click('[data-i="0"]'); p.wait_for_timeout(1600)
+    assert "Sem conexão" in txt(p, "#pmsg") and not done
+    p.context.unroute(GS); planilha(p, done); p.click("#psync"); p.wait_for_timeout(300); assert set(done) == {"0"}
+
+def test_backup_nao_leva_a_chave(b):
+    p = page(b); planilha(p, {}); ligar(p); p.wait_for_selector("#pon:not([hidden])")
+    p.evaluate("void (navigator.clipboard.writeText=()=>Promise.reject())"); p.click("#copy"); p.wait_for_timeout(200)
+    assert "done" in p.input_value("#code") and "segredo" not in p.input_value("#code")
+
 def test_sem_rolagem_lateral(b):
     for w, s in ((360, "dark"), (390, "light"), (768, "dark"), (1200, "light")):
-        p = page(b, w, s); p.click('[data-k="5"]')
+        p = page(b, w, s); p.click('[data-k="5"]'); p.click("#plan summary")
         assert p.evaluate("document.documentElement.scrollWidth") <= w
 
 def test_arquivos_do_app_existem(b):

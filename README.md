@@ -17,6 +17,18 @@ Cartela interativa para juntar **R$ 25.027,80** em 354 depósitos, começando co
 
 O progresso fica só no navegador do aparelho. Use **Copiar código de backup** para guardar uma cópia ou levar a cartela para outro aparelho.
 
+## Ligar à planilha
+
+Opcional e para uso pessoal: a planilha guarda **uma** cartela, e só quem tem a chave lê ou grava. Não use para guardar dados de outras pessoas.
+
+1. A planilha precisa das abas **Resumo** (aumento por depósito em `B6`) e **Cartela** (linhas 2 a 355, com *Guardado* em `D` e *Data* em `E`).
+2. Em https://script.google.com, cole [`apps-script/Codigo.gs`](apps-script/Codigo.gs) e troque `PLANILHA_ID` pelo ID da sua planilha.
+3. Execute `criarChave`, autorize o acesso e copie a chave do registro de execução.
+4. Em **Implantar → Nova implantação → App da Web**, escolha executar como *Eu* e acesso *Qualquer pessoa*.
+5. No site, abra **Ligar à minha planilha do Google** e cole a URL `/exec` e a chave.
+
+Trate a chave como senha e nunca a coloque neste repositório. Para trocá-la, execute `criarChave` de novo.
+
 ## Como publicar
 
 Em **Settings → Pages**, escolha *Deploy from a branch*, `main` e `/ (root)`.
@@ -26,6 +38,7 @@ Em **Settings → Pages**, escolha *Deploy from a branch*, `main` e `/ (root)`.
 ```
 pip install playwright && playwright install chromium
 python3 tests/test_site.py
+node tests/test_script.js
 ```
 
 ## Créditos
