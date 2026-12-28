@@ -59,7 +59,7 @@ nav{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center;margin-bottom:cl
 <div class="work"><div class="side">
 <h1>Junte <span id="goal">R$ 25.027,80</span> começando com 10 centavos</h1>
 <p>São 354 depósitos em 2027. Guardou o valor, pintou o quadradinho, na ordem que você quiser.</p>
-<div aria-live="polite"><div class="saved" id="saved">R$ 0,00</div><div class="bar"><i id="fill" style="width:0"></i></div><p id="stat"></p></div>
+<div aria-live="polite"><div class="saved" id="saved">R$ 0,00</div><div class="bar"><i id="fill" style="width:0"></i></div><p id="stat"></p><p id="pmsg" style="font-weight:700"></p></div>
 <form class="ask" id="ask"><label for="amt">Quanto você pode guardar hoje?</label>
 <div class="row"><input id="amt" inputmode="decimal" autocomplete="off" placeholder="Ex.: 50,00"><button class="main">Sugerir quadradinhos</button></div>
 <p id="tip" aria-live="polite"></p><button type="button" id="paint" class="main" hidden>Pintar os sugeridos</button></form>
@@ -99,19 +99,13 @@ nav{display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center;margin-bottom:cl
 <div><div class="pairs" id="pairs"></div><p id="formula" style="font-weight:700;font-size:18px"></p>
 <p id="avg"></p></div></div></section>
 
-<style>.foot{background:var(--sun)}.foot .two{grid-template-columns:repeat(2,minmax(0,1fr))}details{border-top:2px solid var(--ink);margin-top:44px;padding-top:8px}summary{font:600 21px/1.3 Gabarito,sans-serif;padding:12px 0;cursor:pointer}details p{margin-bottom:14px}#pform{display:grid;gap:14px;max-width:620px}#pform label{display:grid;gap:6px;font-weight:700}#pon{margin-bottom:14px}footer{border-top:2px solid var(--ink);margin-top:44px;padding-top:20px;display:grid;gap:8px}@media(max-width:760px){.foot .two{grid-template-columns:minmax(0,1fr)}}</style>
+<style>.foot{background:var(--sun)}.foot .two{grid-template-columns:repeat(2,minmax(0,1fr))}footer{border-top:2px solid var(--ink);margin-top:44px;padding-top:20px;display:grid;gap:8px}@media(max-width:760px){.foot .two{grid-template-columns:minmax(0,1fr)}}</style>
 <section class="band foot" id="backup"><div class="in"><div class="two"><div><h2>Não perca sua cartela</h2>
 <p>O progresso fica salvo só neste navegador. Copie o código de backup de vez em quando e guarde em um lugar seu, como uma nota no celular.</p>
 <div class="row"><button class="main" id="copy">Copiar código de backup</button><button id="reset">Zerar esta cartela</button></div>
 <div class="row" id="sure" hidden><b>Apagar todos os quadradinhos desta versão?</b><button class="main" id="yes">Zerar cartela</button><button id="no">Manter</button></div>
 <p id="msg" aria-live="polite" style="font-weight:700"></p></div>
 <div><label for="code" style="font-weight:700">Restaurar de um backup</label><textarea id="code" rows="4" placeholder="Cole aqui o código copiado"></textarea><div><button id="restore">Restaurar</button></div></div></div>
-<details id="plan"><summary>Ligar à minha planilha do Google</summary>
-<p>Opcional, para uso pessoal. Exige uma cópia sua da planilha e do script, <a href="https://github.com/EberSantana/desafiodos10centavos#ligar-à-planilha">explicados no projeto</a>. A URL e a chave ficam só neste navegador.</p>
-<form id="pform" autocomplete="off"><label>URL do app da Web<input id="purl" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec"></label><label>Chave<input id="pkey" type="password" autocomplete="off"></label>
-<div class="row"><button class="main">Ligar</button></div></form>
-<div class="row" id="pon" hidden><button class="main" id="psync">Sincronizar agora</button><button id="poff">Desligar deste navegador</button></div>
-<p id="pmsg" role="status" style="font-weight:700"></p></details>
 <footer><p>Ideia original: <a href="https://www.instagram.com/reel/DhdF4bDv2hl/">reel de @controlizze.app no Instagram</a>. Este site é independente e não tem vínculo com o perfil.</p>
 <p>Site por Prof. Eber Santana, <a href="https://www.instagram.com/prof.ebersantana/">@prof.ebersantana</a>. Ele só registra o que você marca: não movimenta dinheiro nem oferece recomendação de investimento.</p></footer></div></section>
 
@@ -131,27 +125,26 @@ let S=blank(),sheet=0,hint=[],past=[],mode=0,canSave=true;
 try{S=clean(JSON.parse(localStorage.getItem(KEY)))||S}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){canSave=false;$('msg').textContent='Este navegador não está salvando os dados. Copie o backup antes de sair.'}later()};
 const done=()=>S.done[S.step];
-/* Planilha: envia só o que mudou desde a última resposta (base) e recebe a cartela inteira. */
-const PKEY='desafio10c-planilha',URLOK=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
-let P=null,busy=false,timer=0;
-try{const o=JSON.parse(localStorage.getItem(PKEY));if(o&&URLOK.test(o.url)&&o.key)P={url:o.url,key:o.key,base:(clean({done:o.base||{}})||blank()).done}}catch(e){}
-const keepP=()=>{try{P?localStorage.setItem(PKEY,JSON.stringify(P)):localStorage.removeItem(PKEY)}catch(e){}};
+/* Versão particular: quando a página é servida pelo Apps Script do dono, cada mudança vai para a planilha.
+   Envia só o que mudou desde a última resposta (base) e recebe a cartela inteira. No site público, GAS não existe. */
+const GAS=window.google&&google.script&&google.script.run,BKEY='desafio10c-base';
+let base=blank().done,busy=false,timer=0,firstSync=true;
+if(GAS)try{base=(clean({done:JSON.parse(localStorage.getItem(BKEY))||{}})||blank()).done}catch(e){}
 const diff=(to,from)=>{const m={};for(const i in to)if(to[i]!==from[i])m[i]=to[i];for(const i in from)if(!(i in to))m[i]=null;return m};
-const later=()=>{if(P&&Object.keys(diff(done(),P.base[S.step])).length){clearTimeout(timer);timer=setTimeout(sync,1200)}};
+const pend=()=>Object.keys(diff(done(),base[S.step])).length;
+const later=()=>{if(GAS&&pend()){clearTimeout(timer);timer=setTimeout(sync,900)}};
 const pmsg=t=>$('pmsg').textContent=t;
-const pui=()=>{$('pform').hidden=!!P;$('pon').hidden=!P};
-const sync=async()=>{if(!P||busy)return;busy=true;clearTimeout(timer);const p=P,step=S.step,sent={...done()};let ok=false;pmsg('Sincronizando…');
- try{const res=await fetch(p.url,{method:'POST',body:JSON.stringify({chave:p.key,step,mudancas:diff(sent,p.base[step])})});
-  let o;try{o=await res.json()}catch(e){o={erro:'acesso'}}
-  if(P!==p)return;
-  const got=o.ok&&o.step===step&&clean({done:{[step]:o.done}});
+const sync=async()=>{if(!GAS||busy)return;busy=true;clearTimeout(timer);const step=S.step,sent={...done()},wasFirst=firstSync;let again=false;pmsg('Salvando na planilha…');
+ try{const o=await new Promise((ok,no)=>GAS.withSuccessHandler(ok).withFailureHandler(no).sincronizar(step,diff(sent,base[step])));
+  const got=o&&o.ok&&o.step===step&&clean({done:{[step]:o.done}});firstSync=false;
   if(got){const srv=got.done[step],now=diff(S.done[step],sent),out={...srv};for(const i in now)now[i]===null?delete out[i]:out[i]=now[i];
-   p.base[step]=srv;S.done[step]=out;ok=true;keepP();draw();save();const d=new Date();pmsg('Sincronizado às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.')}
-  else pmsg({chave:'A planilha recusou a chave. Confira se copiou inteira.',acesso:'O script não respondeu como esperado. Confira se a implantação permite acesso a "Qualquer pessoa".',ocupado:'A planilha está ocupada. Tente de novo em instantes.',
-   meta:STEPS.includes(o.step)?`A planilha está na meta de ${brl(total(o.step))}. Escolha essa versão aqui para sincronizar.`:'O aumento por depósito da planilha não é 0,05, 0,10, 0,20 nem 0,40. Ajuste na aba Resumo.'}[o.erro]||'A planilha não aceitou os dados. Tente de novo.')}
- catch(e){if(P===p)pmsg('Sem conexão com a planilha. O que você pintou está salvo aqui e será enviado depois.')}
+   base[step]=srv;S.done[step]=out;try{localStorage.setItem(BKEY,JSON.stringify(base))}catch(e){}
+   if(wasFirst)sheet=firstOpen();draw();save();const d=new Date();pmsg('Salvo na planilha às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.')}
+  else if(o&&o.erro==='meta'&&wasFirst&&STEPS.includes(o.step)&&!Object.keys(sent).length){S.step=o.step;all();again=true}
+  else pmsg(o&&o.erro==='meta'?(STEPS.includes(o.step)?`Sem salvar: a planilha está na meta de ${brl(total(o.step))}. Volte para essa versão ou desmarque tudo nela.`:'Sem salvar: o aumento por depósito da planilha precisa ser 0,05, 0,10, 0,20 ou 0,40.'):'A planilha não aceitou os dados. Recarregue a página.')}
+ catch(e){pmsg('Não consegui salvar na planilha. Vou tentar de novo na próxima mudança ou quando você voltar à página.')}
  finally{busy=false}
- return ok};
+ if(again||S.step!==step)sync()};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const keep=()=>{past.push([S.step,{...done()}]);if(past.length>50)past.shift()};
 const firstOpen=()=>{for(let i=0;i<N;i++)if(!done()[i])return Math.floor(i/PER);return 0};
@@ -194,18 +187,15 @@ $('ask').onsubmit=e=>{e.preventDefault();const x=cents($('amt').value);hint=[];$
  sheet=Math.floor(hint[0]/PER);$('paint').hidden=false;draw()};
 $('paint').onclick=()=>{keep();const t=hint.reduce((a,i)=>a+val(i),0);hint.forEach(i=>done()[i]=today());hint=[];$('paint').hidden=true;$('tip').textContent=`Pronto: ${brl(t)} a mais na cartela.`;draw();save()};
 $('seg').onclick=e=>{const b=e.target.closest('button');if(b){mode=+b.dataset.m;rhythm();$('seg').children[mode].focus()}};
-$('vers').onclick=e=>{const b=e.target.closest('button');if(b){S.step=+b.dataset.s;if(P)timer=setTimeout(sync,300);hint=[];$('paint').hidden=true;$('tip').textContent='';sheet=firstOpen();all();$('vers').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
-$('pform').onsubmit=async e=>{e.preventDefault();const url=$('purl').value.trim(),key=$('pkey').value.trim();
- if(!URLOK.test(url)){pmsg('Cole a URL completa, que começa com https://script.google.com/macros/s/ e termina com /exec.');return}
- if(!key){pmsg('Cole a chave criada no script.');return}
- P={url,key,base:blank().done};const ok=await sync();if(!ok&&$('pmsg').textContent.includes('recusou')){P=null}else keepP();if(P)$('pkey').value='';pui()};
-$('psync').onclick=sync;$('poff').onclick=()=>{P=null;keepP();pui();pmsg('Desligado. A cartela continua aqui e na planilha, sem atualizar uma à outra.')};
+$('vers').onclick=e=>{const b=e.target.closest('button');if(b){S.step=+b.dataset.s;if(GAS)timer=setTimeout(sync,300);hint=[];$('paint').hidden=true;$('tip').textContent='';sheet=firstOpen();all();$('vers').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
 addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 $('copy').onclick=async()=>{const t=JSON.stringify(S);try{await navigator.clipboard.writeText(t);$('msg').textContent='Código copiado. Cole em um lugar seguro.'}catch(e){$('code').value=t;$('code').select();$('msg').textContent='Copie o código que apareceu no campo de texto.'}};
 $('restore').onclick=()=>{let o=null;try{o=clean(JSON.parse($('code').value))}catch(e){}if(!o){$('msg').textContent='Esse código não é um backup válido. Cole o texto completo, da primeira à última chave.';return}S=o;past=[];hint=[];$('paint').hidden=true;$('amt').value=S.amt;$('code').value='';sheet=firstOpen();all();$('msg').textContent='Cartela restaurada.'};
-$('reset').onclick=()=>{$('sure').hidden=false;$('sure').firstElementChild.textContent='Apagar todos os quadradinhos desta versão'+(P?', aqui e na planilha?':'?');$('no').focus()};$('no').onclick=()=>{$('sure').hidden=true;$('reset').focus()};
+$('reset').onclick=()=>{$('sure').hidden=false;$('sure').firstElementChild.textContent='Apagar todos os quadradinhos desta versão'+(GAS?', aqui e na planilha?':'?');$('no').focus()};$('no').onclick=()=>{$('sure').hidden=true;$('reset').focus()};
 $('yes').onclick=()=>{keep();S.done[S.step]={};hint=[];$('paint').hidden=true;$('sure').hidden=true;sheet=0;all();$('msg').textContent='Cartela zerada. O botão Desfazer, no topo, traz tudo de volta.'};
-sheet=firstOpen();pui();all();if(P){$('plan').open=true;sync()}
-if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(GAS){document.querySelector('#backup p').textContent='Cada mudança vai para a sua planilha do Google. O código de backup é uma cópia extra.';
+ document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.hash.slice(1)).scrollIntoView()})}
+sheet=firstOpen();all();sync();
+if(!GAS&&'serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script></body></html>

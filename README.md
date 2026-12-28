@@ -17,17 +17,15 @@ Cartela interativa para juntar **R$ 25.027,80** em 354 depósitos, começando co
 
 O progresso fica só no navegador do aparelho. Use **Copiar código de backup** para guardar uma cópia ou levar a cartela para outro aparelho.
 
-## Ligar à planilha
+## Versão particular, ligada à planilha
 
-Opcional e para uso pessoal: a planilha guarda **uma** cartela, e só quem tem a chave lê ou grava. Não use para guardar dados de outras pessoas.
+O site público não envia dados a lugar nenhum. Quem quiser salvar em uma planilha própria pode publicar a mesma cartela no Apps Script, com acesso só para si:
 
 1. A planilha precisa das abas **Resumo** (aumento por depósito em `B6`) e **Cartela** (linhas 2 a 355, com *Guardado* em `D` e *Data* em `E`).
-2. Em https://script.google.com, cole [`apps-script/Codigo.gs`](apps-script/Codigo.gs) e troque `PLANILHA_ID` pelo ID da sua planilha.
-3. Execute `criarChave`, autorize o acesso e copie a chave do registro de execução.
-4. Em **Implantar → Nova implantação → App da Web**, escolha executar como *Eu* e acesso *Qualquer pessoa*.
-5. No site, abra **Ligar à minha planilha do Google** e cole a URL `/exec` e a chave.
+2. Em https://script.google.com, cole [`apps-script/Codigo.gs`](apps-script/Codigo.gs), troque `PLANILHA_ID` e crie o arquivo HTML `Index` com o conteúdo de [`apps-script/Index.html`](apps-script/Index.html).
+3. Em **Implantar → Nova implantação → App da Web**, escolha executar como *Eu* e acesso *Somente eu*.
 
-Trate a chave como senha e nunca a coloque neste repositório. Para trocá-la, execute `criarChave` de novo.
+Depois de mudar o `index.html`, rode `python3 apps-script/gerar.py`.
 
 ## Como publicar
 
@@ -46,4 +44,3 @@ node tests/test_script.js
 Ideia original do desafio: [@controlizze.app](https://www.instagram.com/reel/DhdF4bDv2hl/). Projeto independente, sem vínculo com o perfil.
 
 Site por Prof. Eber Santana, [@prof.ebersantana](https://www.instagram.com/prof.ebersantana/). O site só registra o que é marcado: não movimenta dinheiro nem oferece recomendação de investimento.
-

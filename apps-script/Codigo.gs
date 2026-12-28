@@ -1,37 +1,27 @@
 /**
- * Desafio dos 10 Centavos: liga o site à planilha.
- * Uso pessoal: só quem tem a chave lê ou grava. Uma planilha guarda uma cartela.
+ * Desafio dos 10 Centavos: cartela particular ligada à planilha.
+ * A página é servida por este script e grava direto na planilha.
  *
- * 1. Execute criarChave() uma vez e copie a chave do registro de execução.
- * 2. Implante como App da Web (executar como "Eu", acesso "Qualquer pessoa").
- * 3. No site, em "Ligar à minha planilha", cole a URL e a chave.
+ * Implante como App da Web: executar como "Eu", acesso "Somente eu".
+ * Não abra o acesso a outras pessoas: quem entrar lê e altera a sua cartela.
  */
 const PLANILHA_ID = 'COLE_AQUI_O_ID_DA_PLANILHA';
 const TOTAL = 354;
 const DEGRAUS = [5, 10, 20, 40]; // centavos
 const SEM_DATA = 'sem-data';
 
-/** Cria uma chave nova e mostra no registro. Executar de novo invalida a anterior. */
-function criarChave() {
-  const chave = Utilities.getUuid() + Utilities.getUuid().slice(0, 8);
-  PropertiesService.getScriptProperties().setProperty('CHAVE', chave);
-  console.log('Sua chave (guarde como uma senha): ' + chave);
-}
-
 function doGet() {
-  return responder_({ ok: true, mensagem: 'Serviço ativo. Use o site para sincronizar.' });
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('Desafio dos 10 Centavos')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
-function doPost(e) {
-  let pedido;
-  try { pedido = JSON.parse(e.postData.contents); } catch (erro) { return responder_({ erro: 'pedido' }); }
-  const chave = PropertiesService.getScriptProperties().getProperty('CHAVE');
-  if (!chave || !pedido || pedido.chave !== chave) return responder_({ erro: 'chave' });
-  if (!DEGRAUS.includes(pedido.step) || !mudancasValidas_(pedido.mudancas)) return responder_({ erro: 'pedido' });
-
+/** Chamada pela página com google.script.run. Aplica as mudanças e devolve a cartela inteira. */
+function sincronizar(step, mudancas) {
+  if (!DEGRAUS.includes(step) || !mudancasValidas_(mudancas)) return { erro: 'pedido' };
   const trava = LockService.getScriptLock();
-  if (!trava.tryLock(15000)) return responder_({ erro: 'ocupado' });
-  try { return responder_(sincronizar_(pedido.step, pedido.mudancas)); }
+  trava.waitLock(15000);
+  try { return sincronizar_(step, mudancas); }
   finally { trava.releaseLock(); }
 }
 
@@ -67,8 +57,4 @@ function sincronizar_(step, mudancas) {
     if (l[0] === true) done[i] = l[1] instanceof Date ? Utilities.formatDate(l[1], fuso, 'yyyy-MM-dd') : SEM_DATA;
   });
   return { ok: true, step: step, done: done };
-}
-
-function responder_(obj) {
-  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
