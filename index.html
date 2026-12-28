@@ -142,7 +142,7 @@ const sync=async()=>{if(!GAS||busy)return;busy=true;clearTimeout(timer);const st
    if(wasFirst)sheet=firstOpen();draw();save();const d=new Date();pmsg('Salvo na planilha às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.')}
   else if(o&&o.erro==='meta'&&wasFirst&&STEPS.includes(o.step)&&!Object.keys(sent).length){S.step=o.step;all();again=true}
   else pmsg(o&&o.erro==='meta'?(STEPS.includes(o.step)?`Sem salvar: a planilha está na meta de ${brl(total(o.step))}. Volte para essa versão ou desmarque tudo nela.`:'Sem salvar: o aumento por depósito da planilha precisa ser 0,05, 0,10, 0,20 ou 0,40.'):'A planilha não aceitou os dados. Recarregue a página.')}
- catch(e){pmsg('Não consegui salvar na planilha. Vou tentar de novo na próxima mudança ou quando você voltar à página.')}
+ catch(e){pmsg(e&&e.aviso||'Não consegui salvar na planilha. Vou tentar de novo na próxima mudança ou quando você voltar à página.')}
  finally{busy=false}
  if(again||S.step!==step)sync()};
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
