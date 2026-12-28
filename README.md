@@ -46,3 +46,4 @@ node tests/test_script.js
 Ideia original do desafio: [@controlizze.app](https://www.instagram.com/reel/DhdF4bDv2hl/). Projeto independente, sem vínculo com o perfil.
 
 Site por Prof. Eber Santana, [@prof.ebersantana](https://www.instagram.com/prof.ebersantana/). O site só registra o que é marcado: não movimenta dinheiro nem oferece recomendação de investimento.
+
