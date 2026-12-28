@@ -80,7 +80,7 @@ def test_particular_abre_na_meta_da_planilha(b):
 
 def test_site_publico_nao_fala_com_planilha(b):
     p = page(b); reqs = []; p.on("request", lambda r: reqs.append(r.url)); p.click('[data-i="0"]'); p.wait_for_timeout(1200)
-    assert not reqs and txt(p, "#pmsg") == ""
+    assert not reqs and "sem planilha" in txt(p, "#pmsg")
 
 def test_sem_rolagem_lateral(b):
     for w, s in ((360, "dark"), (390, "light"), (768, "dark"), (1200, "light")):

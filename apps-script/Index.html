@@ -181,6 +181,7 @@ $('reset').onclick=()=>{$('sure').hidden=false;$('sure').firstElementChild.textC
 $('yes').onclick=()=>{keep();S.done[S.step]={};hint=[];$('paint').hidden=true;$('sure').hidden=true;sheet=0;all();$('msg').textContent='Cartela zerada. O botão Desfazer, no topo, traz tudo de volta.'};
 if(GAS){document.querySelector('#backup p').textContent='Cada mudança vai para a sua planilha do Google. O código de backup é uma cópia extra.';
  document.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();$(a.hash.slice(1)).scrollIntoView()})}
+else pmsg('Salvo só neste navegador, sem planilha.');
 sheet=firstOpen();all();sync();
 if(!GAS&&'serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
